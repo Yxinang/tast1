@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班級聯絡簿與親師追蹤系統</title>
+    <!-- 引入 Tailwind CSS 確保手機版面簡潔美觀 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- 頂部導覽列與角色切換 -->
+    <header class="bg-indigo-600 text-white p-4 shadow-md">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <h1 class="text-lg font-bold">崇明國小班級聯絡簿</h1>
+            <!-- 角色切換開關 (示範用) -->
+            <select id="roleSelector" onchange="switchRole()" class="bg-indigo-700 text-white text-sm p-1 rounded border border-indigo-400">
+                <option value="parent">家長視角</option>
+                <option value="teacher">老師管理區</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-md mx-auto p-4 space-y-4">
+
+        <!-- 學生基本資訊卡片 -->
+        <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center">
+            <div>
+                <span class="text-xs text-slate-400">學生姓名</span>
+                <h2 class="text-xl font-bold text-slate-700">王小明 <span class="text-sm font-normal text-slate-500">(座號 14)</span></h2>
+            </div>
+            <div id="statusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+                家長尚未確認
+            </div>
+        </section>
+
+        <!-- 1. 作業繳交狀況 -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
+            <h3 class="font-bold text-slate-700 flex items-center gap-2">📝 今日作業繳交</h3>
+            <div id="homeworkSection" class="space-y-2 text-sm">
+                <!-- 動態載入 -->
+            </div>
+        </div>
+
+        <!-- 2. 科任課表現 -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
+            <h3 class="font-bold text-slate-700 flex items-center gap-2">🎨 科任課表現</h3>
+            <div id="specialClassSection" class="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg">
+                <!-- 動態載入 -->
+            </div>
+        </div>
+
+        <!-- 3. 傷病通知單 -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
+            <h3 class="font-bold text-slate-700 flex items-center gap-2">🩹 今日傷病通知</h3>
+            <div id="healthSection" class="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg">
+                <!-- 動態載入 -->
+            </div>
+        </div>
+
+        <!-- 老師專用編輯控制區 (預設隱藏，切換至老師時顯示) -->
+        <div id="teacherEditPanel" class="hidden bg-indigo-50 p-4 rounded-xl border border-indigo-200 space-y-3">
+            <h3 class="font-bold text-indigo-900">⚙️ 老師資料編輯區</h3>
+            <div>
+                <label class="block text-xs text-indigo-700 mb-1">修改傷病通知 / 老師叮嚀：</label>
+                <textarea id="editHealthInput" class="w-full p-2 text-sm border rounded border-indigo-300" rows="2"></textarea>
+            </div>
+            <div>
+                <label class="block text-xs text-indigo-700 mb-1">修改科任課表現：</label>
+                <input type="text" id="editSpecialInput" class="w-full p-2 text-sm border rounded border-indigo-300">
+            </div>
+            <button onclick="saveTeacherData()" class="w-full bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-indigo-700">儲存更新資料</button>
+        </div>
+
+        <!-- 家長專用確認按鈕區 -->
+        <div id="parentActionPanel">
+            <button onclick="parentConfirm()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-md hover:bg-emerald-700 transition">
+                點選已確認 (家長簽章)
+            </button>
+        </div>
+
+    </main>
+
+    <!-- JavaScript 邏輯控制 -->
+    <script>
+        // 模擬資料庫狀態 (實際部署可改接 Firebase 或後端 API)
+        let appData = {
+            homework: [
+                { name: "數學習作 P.32-33", submitted: true },
+                { name: "國語生字簿 L.5", submitted: false },
+                { name: "自然學習單", submitted: true }
+            ],
+            specialClass: "體育課表現積極，躲避球傳接球動作流暢，並主動協助收拾器材。",
+            healthNote: "今日下午上體育課時右膝輕微擦傷，已至保健室擦藥處理，無大礙。",
+            parentConfirmed: false,
+            confirmedTime: ""
+        };
+
+        // 頁面載入時初始化渲染
+        window.onload = function() {
+            renderUI();
+        };
+
+        // 渲染畫面
+        function renderUI() {
+            // 1. 渲染作業清單
+            const hwContainer = document.getElementById('homeworkSection');
+            hwContainer.innerHTML = '';
+            appData.homework.forEach((hw, index) => {
+                hwContainer.innerHTML += `
+                    <div class="flex justify-between items-center py-1 border-b border-slate-50 last:border-0">
+                        <span>${hw.name}</span>
+                        <span class="px-2 py-0.5 rounded text-xs ${hw.submitted ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                            ${hw.submitted ? '已繳交' `未繳交'}
+                        </span>
+                    </div>
+                `;
+            });
+
+            // 2. 渲染科任與傷病
+            document.getElementById('specialClassSection').innerText = appData.specialClass;
+            document.getElementById('healthSection').innerText = appData.healthNote;
+
+            // 3. 渲染確認狀態
+            const badge = document.getElementById('statusBadge');
+            if (appData.parentConfirmed) {
+                badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700";
+                badge.innerText = `已確認 (${appData.confirmedTime})`;
+            } else {
+                badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700";
+                badge.innerText = "家長尚未確認";
+            }
+
+            // 同步表單欄位
+            document.getElementById('editHealthInput').value = appData.healthNote;
+            document.getElementById('editSpecialInput').value = appData.specialClass;
+        }
+
+        // 切換角色視角
+        function switchRole() {
+            const role = document.getElementById('roleSelector').value;
+            const teacherPanel = document.getElementById('teacherEditPanel');
+            const parentPanel = document.getElementById('parentActionPanel');
+
+            if (role === 'teacher') {
+                teacherPanel.classList.remove('hidden');
+                parentPanel.classList.add('hidden');
+            } else {
+                teacherPanel.classList.add('hidden');
+                parentPanel.classList.remove('hidden');
+            }
+        }
+
+        // 家長點擊已確認
+        function parentConfirm() {
+            const now = new Date();
+            appData.parentConfirmed = true;
+            appData.confirmedTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            alert("感謝您的確認！老師端已同步收到通知。");
+            renderUI();
+        }
+
+        // 老師儲存資料
+        function saveTeacherData() {
+            appData.healthNote = document.getElementById('editHealthInput').value;
+            appData.specialClass = document.getElementById('editSpecialInput').value;
+            appData.parentConfirmed = false; // 資料更改後，重置確認狀態讓家長重新檢視
+            alert("資料已更新！家長端將看到最新內容，確認狀態已重置。");
+            document.getElementById('roleSelector').value = 'parent';
+            switchRole();
+            renderUI();
+        }
+    </script>
+</body>
+</html>
