@@ -1,176 +1,1717 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>班級聯絡簿與親師追蹤系統</title>
-    <!-- 引入 Tailwind CSS 確保手機版面簡潔美觀 -->
-    <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>班級小星星 ✨ 可愛風格班級加減分系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <!-- Tone.js 可愛音效 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- QRCode.js 手機掃碼 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Nunito"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFFDF7',
+            butter: '#FFF3C4',
+            peach: '#FFD6E0',
+            mint: '#D4F5E9',
+            sky: '#D6EEFF',
+            lavender: '#EAE2FF',
+            coral: '#FF758F',
+            cocoa: '#4A3F35',
+            cocoaLight: '#7D6E60',
+          },
+          boxShadow: {
+            'cute': '0 6px 0 rgba(74, 63, 53, 0.12)',
+            'cute-sm': '0 3px 0 rgba(74, 63, 53, 0.12)',
+            'cute-btn': '0 4px 0 rgba(217, 78, 103, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FFFDF7;
+      background-image:
+        radial-gradient(#FFE5A5 2px, transparent 2px),
+        radial-gradient(#FFD6E0 2px, #FFFDF7 2px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+      color: #4A3F35;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .student-card {
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+    }
+    .student-card:hover {
+      transform: translateY(-4px);
+    }
+    .student-card:active {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    .btn-bounce {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-bounce:active {
+      transform: scale(0.94);
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      50% { opacity: 1; transform: translateY(-32px) scale(1.15); }
+      100% { opacity: 0; transform: translateY(-64px) scale(1); }
+    }
+    .floating-badge {
+      animation: floatUpFade 1.1s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800">
+<body class="min-h-screen flex flex-col font-sans selection:bg-peach selection:text-cocoa">
 
-    <!-- 頂部導覽列與角色切換 -->
-    <header class="bg-indigo-600 text-white p-4 shadow-md">
-        <div class="max-w-md mx-auto flex justify-between items-center">
-            <h1 class="text-lg font-bold">崇明國小班級聯絡簿</h1>
-            <!-- 角色切換開關 (示範用) -->
-            <select id="roleSelector" onchange="switchRole()" class="bg-indigo-700 text-white text-sm p-1 rounded border border-indigo-400">
-                <option value="parent">家長視角</option>
-                <option value="teacher">老師管理區</option>
-            </select>
+  <!-- 飄浮動畫層 -->
+  <div id="floating-effects-layer" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
+
+  <!-- 頂部可愛導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-2 border-amber-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- 左側：可愛校徽 + 班級與老師名稱 -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-butter border-2 border-amber-300 flex items-center justify-center text-2xl sm:text-3xl shadow-cute-sm shrink-0">
+          🌻
         </div>
-    </header>
-
-    <!-- 主要內容區 -->
-    <main class="max-w-md mx-auto p-4 space-y-4">
-
-        <!-- 學生基本資訊卡片 -->
-        <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center">
-            <div>
-                <span class="text-xs text-slate-400">學生姓名</span>
-                <h2 class="text-xl font-bold text-slate-700">王小明 <span class="text-sm font-normal text-slate-500">(座號 14)</span></h2>
-            </div>
-            <div id="statusBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
-                家長尚未確認
-            </div>
-        </section>
-
-        <!-- 1. 作業繳交狀況 -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
-            <h3 class="font-bold text-slate-700 flex items-center gap-2">📝 今日作業繳交</h3>
-            <div id="homeworkSection" class="space-y-2 text-sm">
-                <!-- 動態載入 -->
-            </div>
-        </div>
-
-        <!-- 2. 科任課表現 -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
-            <h3 class="font-bold text-slate-700 flex items-center gap-2">🎨 科任課表現</h3>
-            <div id="specialClassSection" class="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg">
-                <!-- 動態載入 -->
-            </div>
-        </div>
-
-        <!-- 3. 傷病通知單 -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 space-y-3">
-            <h3 class="font-bold text-slate-700 flex items-center gap-2">🩹 今日傷病通知</h3>
-            <div id="healthSection" class="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg">
-                <!-- 動態載入 -->
-            </div>
-        </div>
-
-        <!-- 老師專用編輯控制區 (預設隱藏，切換至老師時顯示) -->
-        <div id="teacherEditPanel" class="hidden bg-indigo-50 p-4 rounded-xl border border-indigo-200 space-y-3">
-            <h3 class="font-bold text-indigo-900">⚙️ 老師資料編輯區</h3>
-            <div>
-                <label class="block text-xs text-indigo-700 mb-1">修改傷病通知 / 老師叮嚀：</label>
-                <textarea id="editHealthInput" class="w-full p-2 text-sm border rounded border-indigo-300" rows="2"></textarea>
-            </div>
-            <div>
-                <label class="block text-xs text-indigo-700 mb-1">修改科任課表現：</label>
-                <input type="text" id="editSpecialInput" class="w-full p-2 text-sm border rounded border-indigo-300">
-            </div>
-            <button onclick="saveTeacherData()" class="w-full bg-indigo-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-indigo-700">儲存更新資料</button>
-        </div>
-
-        <!-- 家長專用確認按鈕區 -->
-        <div id="parentActionPanel">
-            <button onclick="parentConfirm()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-md hover:bg-emerald-700 transition">
-                點選已確認 (家長簽章)
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="header-class-name" class="text-lg sm:text-2xl font-black tracking-tight text-cocoa">
+              快樂向日葵班
+            </h1>
+            <span id="header-teacher-badge" class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-peach text-rose-800 border border-rose-200">
+              👩‍🏫 林老師
+            </span>
+          </div>
+          <!-- 同步狀態指示與班級代碼 -->
+          <div class="flex items-center gap-2 text-xs text-cocoaLight mt-0.5 flex-wrap">
+            <button onclick="openSyncModal()" id="sync-status-btn" class="flex items-center gap-1.5 hover:opacity-80 text-left" title="點擊查看同步設定">
+              <span id="sync-status-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span id="sync-status-text" class="font-bold">已永久儲存</span>
             </button>
+            <span class="text-amber-300">|</span>
+            <button onclick="openSyncModal()" class="underline hover:text-amber-600 font-bold flex items-center gap-1" title="查看跨裝置同步設定">
+              📱 班級代碼：<span id="header-room-code" class="font-mono text-amber-700 bg-amber-50 px-1.5 rounded">STAR88</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：功能按鈕群 -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <!-- 音效開關 -->
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="btn-bounce p-2.5 rounded-2xl bg-sky/70 hover:bg-sky text-sky-800 border-2 border-sky-200 text-sm font-bold flex items-center gap-1" title="切換音效">
+          <span id="sound-icon">🔔</span>
+          <span class="hidden md:inline">音效</span>
+        </button>
+
+        <!-- 撤銷上一筆 -->
+        <button id="undo-btn" onclick="undoLastAction()" disabled class="btn-bounce px-3 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 disabled:pointer-events-none text-amber-900 border-2 border-amber-300 text-xs sm:text-sm font-extrabold flex items-center gap-1 shadow-cute-sm" title="復原上一筆加減分">
+          <span>↩️</span>
+          <span class="hidden sm:inline">復原</span>
+        </button>
+
+        <!-- 紀錄與報表 -->
+        <button onclick="openHistoryModal()" class="btn-bounce px-3 py-2.5 rounded-2xl bg-lavender hover:bg-purple-200 text-purple-900 border-2 border-purple-200 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-cute-sm">
+          <span>📜</span>
+          <span>紀錄<span class="hidden sm:inline">與報表</span></span>
+        </button>
+
+        <!-- 班級設定 -->
+        <button onclick="openSettingsModal()" class="btn-bounce px-3.5 py-2.5 rounded-2xl bg-coral hover:bg-rose-500 text-white border-2 border-rose-400 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-cute-btn">
+          <span>⚙️</span>
+          <span>設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 工具控制列：顯示模式切換、排序、搜尋、全班/多選操作 -->
+  <section class="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-4 pb-2">
+    <div class="bg-white/95 rounded-3xl p-3 sm:p-4 border-2 border-amber-100 shadow-cute flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      
+      <!-- 左側：三種座號姓名顯示模式切換 + 排序 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center bg-amber-50/90 p-1 rounded-2xl border border-amber-200" role="group" aria-label="學生顯示模式">
+          <span class="text-xs font-extrabold text-amber-800 px-2 hidden sm:inline">顯示：</span>
+          <button onclick="setDisplayMode('both')" id="mode-btn-both" class="mode-tab px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all">
+            座號+姓名
+          </button>
+          <button onclick="setDisplayMode('name')" id="mode-btn-name" class="mode-tab px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all">
+            僅姓名
+          </button>
+          <button onclick="setDisplayMode('number')" id="mode-btn-number" class="mode-tab px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all">
+            僅座號
+          </button>
         </div>
 
-    </main>
+        <!-- 排序切換 -->
+        <button onclick="toggleSortMode()" id="sort-toggle-btn" class="btn-bounce px-3 py-2 rounded-2xl bg-mint/80 hover:bg-mint text-teal-900 border border-teal-200 text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+          <span id="sort-icon">🔢</span>
+          <span id="sort-label">依座號排列</span>
+        </button>
+      </div>
 
-    <!-- JavaScript 邏輯控制 -->
-    <script>
-        // 模擬資料庫狀態 (實際部署可改接 Firebase 或後端 API)
-        let appData = {
-            homework: [
-                { name: "數學習作 P.32-33", submitted: true },
-                { name: "國語生字簿 L.5", submitted: false },
-                { name: "自然學習單", submitted: true }
-            ],
-            specialClass: "體育課表現積極，躲避球傳接球動作流暢，並主動協助收拾器材。",
-            healthNote: "今日下午上體育課時右膝輕微擦傷，已至保健室擦藥處理，無大礙。",
-            parentConfirmed: false,
-            confirmedTime: ""
-        };
+      <!-- 右側：搜尋框與批次加減分按鈕 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 搜尋學生 -->
+        <div class="relative flex-1 sm:flex-initial min-w-[140px]">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm">🔍</span>
+          <input type="text" id="search-input" oninput="renderStudentGrid()" placeholder="搜尋座號或姓名..." class="w-full sm:w-44 pl-8 pr-3 py-2 rounded-2xl bg-cream border-2 border-amber-200 focus:border-amber-400 focus:outline-none text-xs sm:text-sm font-bold text-cocoa placeholder-cocoaLight/60" />
+        </div>
 
-        // 頁面載入時初始化渲染
-        window.onload = function() {
-            renderUI();
-        };
+        <!-- 全班加減分 -->
+        <button onclick="openActionModal('ALL')" class="btn-bounce px-3.5 py-2 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 border-2 border-amber-500 text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-cute-sm">
+          <span>🌈</span>
+          <span>全班加減分</span>
+        </button>
 
-        // 渲染畫面
-        function renderUI() {
-            // 1. 渲染作業清單
-            const hwContainer = document.getElementById('homeworkSection');
-            hwContainer.innerHTML = '';
-            appData.homework.forEach((hw, index) => {
-                hwContainer.innerHTML += `
-                    <div class="flex justify-between items-center py-1 border-b border-slate-50 last:border-0">
-                        <span>${hw.name}</span>
-                        <span class="px-2 py-0.5 rounded text-xs ${hw.submitted ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-                            ${hw.submitted ? '已繳交' `未繳交'}
-                        </span>
-                    </div>
-                `;
-            });
+        <!-- 多選模式切換 -->
+        <button id="multi-select-toggle" onclick="toggleMultiSelectMode()" class="btn-bounce px-3.5 py-2 rounded-2xl bg-sky hover:bg-sky-200 text-sky-900 border-2 border-sky-300 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-cute-sm">
+          <span>☑️</span>
+          <span id="multi-select-label">多選學生</span>
+        </button>
+      </div>
+    </div>
 
-            // 2. 渲染科任與傷病
-            document.getElementById('specialClassSection').innerText = appData.specialClass;
-            document.getElementById('healthSection').innerText = appData.healthNote;
+    <!-- 多選模式浮動操作列 (預設隱藏) -->
+    <div id="multi-select-bar" class="hidden mt-3 bg-sky-100 border-2 border-sky-300 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 shadow-cute-sm">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">✨</span>
+        <span class="text-sm font-extrabold text-sky-950">已勾選 <span id="selected-count" class="text-lg text-rose-600 font-black">0</span> 位學生</span>
+        <button onclick="selectAllVisible()" class="text-xs font-bold underline text-sky-800 hover:text-sky-950 ml-2">全選</button>
+        <button onclick="clearSelection()" class="text-xs font-bold underline text-sky-800 hover:text-sky-950">取消全選</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openActionModal('MULTI')" class="btn-bounce px-4 py-2 rounded-xl bg-coral text-white font-black text-sm shadow-cute-btn flex items-center gap-1">
+          <span>⚡</span> 為勾選學生加減分
+        </button>
+        <button onclick="toggleMultiSelectMode()" class="px-3 py-2 rounded-xl bg-white text-sky-900 font-bold text-xs border border-sky-300">
+          退出多選
+        </button>
+      </div>
+    </div>
+  </section>
 
-            // 3. 渲染確認狀態
-            const badge = document.getElementById('statusBadge');
-            if (appData.parentConfirmed) {
-                badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700";
-                badge.innerText = `已確認 (${appData.confirmedTime})`;
+  <!-- 主內容區：學生卡片網格 -->
+  <main class="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 py-4">
+    <!-- 班級統計小膠囊 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-cocoaLight">
+        <span class="bg-white px-3 py-1 rounded-full border border-amber-200 shadow-sm">
+          👧👦 全班共 <strong id="stat-total-students" class="text-cocoa">0</strong> 人
+        </span>
+        <span class="bg-white px-3 py-1 rounded-full border border-amber-200 shadow-sm">
+          ⭐ 班級總星數：<strong id="stat-total-points" class="text-amber-600">0</strong> 分
+        </span>
+      </div>
+      <div class="text-xs text-cocoaLight font-medium">
+        💡 點擊學生卡片即可快速加減分
+      </div>
+    </div>
+
+    <!-- 學生網格容器 -->
+    <div id="student-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+      <!-- 由 JavaScript 動態渲染學生卡片 -->
+    </div>
+
+    <!-- 空狀態提示 -->
+    <div id="empty-state" class="hidden text-center py-16 bg-white/80 rounded-3xl border-2 border-dashed border-amber-300 my-4">
+      <div class="text-6xl mb-3">🐣</div>
+      <h3 class="text-xl font-black text-cocoa mb-1">班級裡還沒有學生喔！</h3>
+      <p class="text-sm text-cocoaLight mb-4">點擊下方按鈕，一鍵貼上或新增學生名單吧！</p>
+      <button onclick="openSettingsModal('students')" class="btn-bounce px-6 py-3 rounded-2xl bg-coral text-white font-black text-base shadow-cute-btn">
+        ➕ 立即新增學生名單
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== 彈窗 1：快速加減分視窗 ==================== -->
+  <div id="action-modal" class="fixed inset-0 z-40 hidden bg-cocoa/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl border-t-4 sm:border-4 border-amber-300 shadow-2xl overflow-hidden animate-[fadeIn_0.15s_ease-out] max-h-[90vh] flex flex-col">
+      <!-- 頂部目標資訊 -->
+      <div class="bg-butter px-5 py-4 border-b-2 border-amber-200 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div id="action-target-avatar" class="w-12 h-12 rounded-2xl bg-white border-2 border-amber-300 flex items-center justify-center text-2xl shadow-sm">
+            🐻
+          </div>
+          <div>
+            <span id="action-target-subtitle" class="text-xs font-extrabold text-amber-700 bg-amber-200/70 px-2 py-0.5 rounded-full">個人加減分</span>
+            <h3 id="action-target-title" class="text-xl font-black text-cocoa mt-0.5">01 王小明</h3>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="action-current-score-box" class="text-right bg-white px-3 py-1 rounded-2xl border border-amber-200">
+            <div class="text-[11px] font-bold text-cocoaLight">目前分數</div>
+            <div id="action-current-score" class="text-xl font-black text-amber-600">0</div>
+          </div>
+          <button onclick="closeModal('action-modal')" class="w-9 h-9 rounded-full bg-white hover:bg-rose-100 text-cocoa font-black flex items-center justify-center border border-amber-200">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- 加減分項目網格 -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5">
+        <!-- 加分項目區 -->
+        <div>
+          <h4 class="text-sm font-black text-teal-800 mb-2.5 flex items-center gap-1.5">
+            <span class="bg-mint px-2.5 py-0.5 rounded-full border border-teal-200">🌟 表現好棒棒（加分）</span>
+          </h4>
+          <div id="positive-rules-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <!-- JS 動態生成加分按鈕 -->
+          </div>
+        </div>
+
+        <!-- 扣分項目區 -->
+        <div>
+          <h4 class="text-sm font-black text-rose-800 mb-2.5 flex items-center gap-1.5">
+            <span class="bg-peach px-2.5 py-0.5 rounded-full border border-rose-200">💪 再加油一下（扣分）</span>
+          </h4>
+          <div id="negative-rules-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <!-- JS 動態生成扣分按鈕 -->
+          </div>
+        </div>
+
+        <!-- 自訂臨時分數輸入 -->
+        <div class="bg-white p-3 rounded-2xl border-2 border-amber-100 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-extrabold text-cocoa">✏️ 臨時自訂：</span>
+          <input type="text" id="custom-action-reason" placeholder="原因（選填）" class="flex-1 min-w-[110px] px-3 py-1.5 rounded-xl bg-cream border border-amber-200 text-xs font-bold focus:outline-none focus:border-amber-400">
+          <input type="number" id="custom-action-points" value="1" class="w-16 px-2 py-1.5 rounded-xl bg-cream border border-amber-200 text-center text-sm font-black focus:outline-none focus:border-amber-400">
+          <button onclick="applyCustomAction()" class="btn-bounce px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow-cute-sm">
+            送出
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：班級與名單設定視窗 ==================== -->
+  <div id="settings-modal" class="fixed inset-0 z-40 hidden bg-cocoa/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-cream w-full max-w-3xl rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      
+      <!-- 設定視窗標題 -->
+      <div class="bg-butter px-5 py-4 border-b-2 border-amber-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">⚙️</span>
+          <h3 class="text-xl font-black text-cocoa">班級與系統設定</h3>
+        </div>
+        <button onclick="closeModal('settings-modal')" class="w-9 h-9 rounded-full bg-white hover:bg-rose-100 text-cocoa font-black flex items-center justify-center border border-amber-200">
+          ✕
+        </button>
+      </div>
+
+      <!-- 設定分頁籤 -->
+      <div class="flex border-b-2 border-amber-100 bg-white px-4 pt-2 gap-2 overflow-x-auto">
+        <button onclick="switchSettingsTab('general')" id="stab-general" class="stab-btn px-4 py-2.5 rounded-t-2xl font-black text-sm border-t-2 border-x-2 border-amber-200 bg-cream text-cocoa">
+          🏫 班級基本資料
+        </button>
+        <button onclick="switchSettingsTab('students')" id="stab-students" class="stab-btn px-4 py-2.5 rounded-t-2xl font-black text-sm border-t-2 border-x-2 border-transparent text-cocoaLight hover:text-cocoa">
+          👧👦 學生名單管理
+        </button>
+        <button onclick="switchSettingsTab('rules')" id="stab-rules" class="stab-btn px-4 py-2.5 rounded-t-2xl font-black text-sm border-t-2 border-x-2 border-transparent text-cocoaLight hover:text-cocoa">
+          ⭐ 加減分項目
+        </button>
+        <button onclick="switchSettingsTab('sync')" id="stab-sync" class="stab-btn px-4 py-2.5 rounded-t-2xl font-black text-sm border-t-2 border-x-2 border-transparent text-cocoaLight hover:text-cocoa">
+          ☁️ 跨裝置雲端同步
+        </button>
+      </div>
+
+      <!-- 設定內容捲動區 -->
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5">
+        
+        <!-- 分頁 1：班級基本資料 -->
+        <div id="spanel-general" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white p-4 rounded-2xl border-2 border-amber-100">
+              <label class="block text-xs font-extrabold text-cocoaLight mb-1">🏫 班級名稱</label>
+              <input type="text" id="set-class-name" placeholder="例如：3年9班 或 快樂向日葵班" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border-2 border-amber-200 focus:border-amber-400 focus:outline-none font-black text-cocoa" />
+            </div>
+            <div class="bg-white p-4 rounded-2xl border-2 border-amber-100">
+              <label class="block text-xs font-extrabold text-cocoaLight mb-1">👩‍🏫 老師姓名 / 稱呼</label>
+              <input type="text" id="set-teacher-name" placeholder="例如：陳老師" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border-2 border-amber-200 focus:border-amber-400 focus:outline-none font-black text-cocoa" />
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border-2 border-amber-100">
+            <label class="block text-xs font-extrabold text-cocoaLight mb-2">🏷️ 學生座號與姓名預設顯示模式</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <label class="cursor-pointer flex items-center gap-2.5 p-3 rounded-xl border-2 border-amber-200 bg-cream has-[:checked]:border-coral has-[:checked]:bg-peach/40">
+                <input type="radio" name="set-display-mode" value="both" class="accent-rose-500 w-4 h-4">
+                <div>
+                  <div class="font-black text-sm text-cocoa">座號 + 姓名</div>
+                  <div class="text-xs text-cocoaLight">例：01 王小明</div>
+                </div>
+              </label>
+              <label class="cursor-pointer flex items-center gap-2.5 p-3 rounded-xl border-2 border-amber-200 bg-cream has-[:checked]:border-coral has-[:checked]:bg-peach/40">
+                <input type="radio" name="set-display-mode" value="name" class="accent-rose-500 w-4 h-4">
+                <div>
+                  <div class="font-black text-sm text-cocoa">僅顯示姓名</div>
+                  <div class="text-xs text-cocoaLight">例：王小明</div>
+                </div>
+              </label>
+              <label class="cursor-pointer flex items-center gap-2.5 p-3 rounded-xl border-2 border-amber-200 bg-cream has-[:checked]:border-coral has-[:checked]:bg-peach/40">
+                <input type="radio" name="set-display-mode" value="number" class="accent-rose-500 w-4 h-4">
+                <div>
+                  <div class="font-black text-sm text-cocoa">僅顯示座號</div>
+                  <div class="text-xs text-cocoaLight">例：01號</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="saveGeneralSettings()" class="btn-bounce px-6 py-2.5 rounded-2xl bg-coral text-white font-black text-sm shadow-cute-btn">
+              💾 儲存基本設定
+            </button>
+          </div>
+
+          <!-- 學期初歸零區 -->
+          <div class="bg-rose-50/80 p-4 rounded-2xl border-2 border-rose-200 mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 class="font-black text-sm text-rose-900">🔄 新學期 / 每週分數歸零</h4>
+              <p class="text-xs text-rose-700">將所有學生分數歸零並清空歷史紀錄（會完整保留班級名稱與學生名單）。</p>
+            </div>
+            <button onclick="confirmResetScores()" class="btn-bounce px-4 py-2 rounded-xl bg-white hover:bg-rose-100 text-rose-700 border-2 border-rose-300 font-black text-xs">
+              一鍵分數歸零
+            </button>
+          </div>
+        </div>
+
+        <!-- 分頁 2：學生名單管理 -->
+        <div id="spanel-students" class="hidden space-y-4">
+          <!-- 批次匯入區塊 -->
+          <div class="bg-mint/40 p-4 rounded-2xl border-2 border-teal-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-black text-sm text-teal-950">📋 批次貼上學生名單（支援從 Excel / Word 直接複製貼上）</h4>
+            </div>
+            <p class="text-xs text-teal-800">每行一位學生，可輸入「<strong>座號 姓名</strong>」（例如：<code class="bg-white px-1 rounded">01 王小明</code>）或直接貼上「<strong>姓名</strong>」自動依序編排座號。</p>
+            <textarea id="bulk-students-input" rows="4" placeholder="01 王小明&#10;02 陳小華&#10;03 林美玲" class="w-full p-3 rounded-xl bg-white border-2 border-teal-200 focus:border-teal-400 focus:outline-none text-sm font-bold text-cocoa"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-teal-700">💡 系統會自動為每位學生隨機搭配可愛動物/水果頭像！</span>
+              <div class="flex gap-2">
+                <button onclick="bulkImportStudents('append')" class="btn-bounce px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs shadow-cute-sm">
+                  ➕ 加入現有名單
+                </button>
+                <button onclick="bulkImportStudents('replace')" class="btn-bounce px-4 py-2 rounded-xl bg-white hover:bg-teal-50 text-teal-900 border border-teal-300 font-black text-xs">
+                  🔄 覆蓋整班名單
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 單筆新增學生 -->
+          <div class="bg-white p-3.5 rounded-2xl border-2 border-amber-100 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-black text-cocoa">單筆新增：</span>
+            <input type="text" id="new-stu-num" placeholder="座號 (如 05)" class="w-24 px-3 py-2 rounded-xl bg-cream border border-amber-200 text-xs font-bold">
+            <input type="text" id="new-stu-name" placeholder="學生姓名" class="flex-1 min-w-[120px] px-3 py-2 rounded-xl bg-cream border border-amber-200 text-xs font-bold">
+            <button onclick="addSingleStudent()" class="btn-bounce px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs">
+              新增學生
+            </button>
+          </div>
+
+          <!-- 現有學生列表編輯 -->
+          <div class="space-y-2">
+            <h4 class="font-black text-sm text-cocoa">目前學生列表（點擊頭像可更換圖案）</h4>
+            <div id="settings-student-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+              <!-- JS 動態生成 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 分頁 3：加減分項目管理 -->
+        <div id="spanel-rules" class="hidden space-y-4">
+          <!-- 新增自訂規則 -->
+          <div class="bg-butter/70 p-4 rounded-2xl border-2 border-amber-200 space-y-3">
+            <h4 class="font-black text-sm text-cocoa">✨ 新增加減分快捷項目</h4>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="new-rule-icon" class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-lg">
+                <option value="🌟">🌟</option>
+                <option value="🙋">🙋</option>
+                <option value="🤝">🤝</option>
+                <option value="🧹">🧹</option>
+                <option value="📖">📖</option>
+                <option value="💯">💯</option>
+                <option value="🎨">🎨</option>
+                <option value="🏃">🏃</option>
+                <option value="❤️">❤️</option>
+                <option value="🍎">🍎</option>
+                <option value="💬">💬</option>
+                <option value="📝">📝</option>
+                <option value="⏰">⏰</option>
+                <option value="💤">💤</option>
+                <option value="⚠️">⚠️</option>
+              </select>
+              <input type="text" id="new-rule-label" placeholder="項目名稱（例如：主動擦黑板）" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-white border border-amber-300 text-sm font-bold">
+              <select id="new-rule-type" class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-sm font-black">
+                <option value="1">加分 (+)</option>
+                <option value="-1">扣分 (-)</option>
+              </select>
+              <input type="number" id="new-rule-val" value="1" min="1" max="50" class="w-16 px-2 py-2 rounded-xl bg-white border border-amber-300 text-center text-sm font-black">
+              <button onclick="addNewRule()" class="btn-bounce px-4 py-2 rounded-xl bg-coral text-white font-black text-sm shadow-cute-sm">
+                ➕ 新增
+              </button>
+            </div>
+          </div>
+
+          <!-- 現有規則列表 -->
+          <div id="settings-rules-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- JS 動態生成 -->
+          </div>
+        </div>
+
+        <!-- 分頁 4：跨裝置雲端同步設定 -->
+        <div id="spanel-sync" class="hidden space-y-4">
+          <!-- 雲端同步狀態與班級代碼 -->
+          <div class="bg-sky/50 p-5 rounded-3xl border-2 border-sky-200 space-y-4">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">📱💻</span>
+              <h4 class="text-lg font-black text-sky-950">手機與電腦跨裝置同步</h4>
+            </div>
+            
+            <div class="bg-white p-4 rounded-2xl border-2 border-sky-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                <div id="sync-qrcode-box" class="w-28 h-28 bg-cream p-2 rounded-2xl border-2 border-amber-200 flex items-center justify-center shrink-0"></div>
+                <div>
+                  <div class="text-xs font-bold text-cocoaLight">目前班級代碼</div>
+                  <div id="sync-current-code-display" class="text-2xl sm:text-3xl font-mono font-black text-amber-600 tracking-wider mt-0.5">STAR88</div>
+                  <div id="sync-cloud-detail" class="text-xs font-bold text-amber-700 mt-1">🟡 正在初始化同步狀態...</div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-2 w-full sm:w-auto">
+                <button onclick="forcePushToCloud()" class="btn-bounce px-4 py-2 rounded-xl bg-coral hover:bg-rose-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-cute-btn">
+                  <span>⬆️</span> 強制上傳本機資料
+                </button>
+                <button onclick="forcePullFromCloud()" class="btn-bounce px-4 py-2 rounded-xl bg-sky hover:bg-sky-200 text-sky-950 border border-sky-300 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-cute-sm">
+                  <span>⬇️</span> 強制從雲端下載
+                </button>
+                <button onclick="copyRoomCode()" class="btn-bounce px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-cute-sm">
+                  <span>🔑</span> 複製班級代碼
+                </button>
+                <button onclick="exportBackupJSON()" class="btn-bounce px-4 py-2 rounded-xl bg-mint hover:bg-teal-200 text-teal-950 border border-teal-300 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-cute-sm">
+                  <span>📦</span> 匯出備份檔
+                </button>
+              </div>
+            </div>
+
+            <!-- 切換班級代碼 -->
+            <div class="pt-2 border-t border-sky-200">
+              <label class="block text-xs font-extrabold text-sky-950 mb-1.5">📲 切換或加入班級代碼（手機與電腦輸入相同代碼即同步）：</label>
+              <div class="flex gap-2">
+                <input type="text" id="join-room-input" placeholder="輸入班級代碼（如 STAR88）" class="flex-1 px-4 py-2.5 rounded-xl bg-white border-2 border-sky-300 font-mono uppercase font-black text-cocoa focus:outline-none focus:border-sky-500">
+                <button onclick="switchRoomCode()" class="btn-bounce px-5 py-2.5 rounded-xl bg-sky hover:bg-sky-200 text-sky-950 border border-sky-300 font-black text-sm shadow-cute-sm">
+                  切換載入
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 備份與進階設定 -->
+          <div class="bg-white p-5 rounded-3xl border-2 border-amber-200 space-y-3">
+            <h4 class="font-black text-sm text-cocoa flex items-center gap-1.5">
+              <span>🔥</span> Firebase Realtime Database 雲端設定（已內建 bonus-points-table 設定）
+            </h4>
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs text-rose-900 space-y-2">
+              <div class="font-black">⚠️ 若看到「需要開啟資料庫讀寫規則」，請依以下步驟開啟（只需做一次）：</div>
+              <ol class="list-decimal list-inside space-y-1 text-rose-800">
+                <li>前往 Firebase Console 的 <strong>Realtime Database → 規則 (Rules)</strong> 分頁</li>
+                <li>將內容貼上以下規則並點擊<strong>「發布 (Publish)」</strong>：</li>
+              </ol>
+              <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-rose-200 font-mono text-[11px] text-cocoa">
+                <code>{ "rules": { ".read": true, ".write": true } }</code>
+                <button onclick="copyFirebaseRules()" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white font-sans font-bold hover:bg-rose-600 shrink-0">複製規則</button>
+              </div>
+            </div>
+            <textarea id="firebase-config-input" rows="2" placeholder='貼上自訂 Firebase 設定 JSON（留空則使用預設內建 bonus-points-table 設定）' class="w-full p-3 rounded-xl bg-cream border-2 border-amber-200 font-mono text-xs text-cocoa focus:outline-none focus:border-amber-400"></textarea>
+            <div class="flex justify-between items-center gap-2">
+              <label class="cursor-pointer px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-cocoa font-bold text-xs">
+                📂 匯入備份 JSON
+                <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+              </label>
+              <button onclick="saveCustomFirebaseConfig()" class="btn-bounce px-5 py-2 rounded-xl bg-coral text-white font-black text-xs sm:text-sm shadow-cute-btn">
+                💾 儲存並連線雲端
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：加減分歷史紀錄與匯出報表 ==================== -->
+  <div id="history-modal" class="fixed inset-0 z-40 hidden bg-cocoa/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-cream w-full max-w-2xl rounded-3xl border-4 border-purple-200 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="bg-lavender px-5 py-4 border-b-2 border-purple-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">📜</span>
+          <h3 class="text-xl font-black text-purple-950">加減分即時紀錄與報表</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportCSV()" class="btn-bounce px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm flex items-center gap-1 shadow-cute-sm">
+            <span>📥</span> 匯出 Excel (CSV)
+          </button>
+          <button onclick="closeModal('history-modal')" class="w-9 h-9 rounded-full bg-white hover:bg-rose-100 text-cocoa font-black flex items-center justify-center border border-purple-200">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div id="history-list-container" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-2.5">
+        <!-- JS 動態生成紀錄列表 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 提示訊息 Toast ==================== -->
+  <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-cocoa text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 transition-all">
+    <span id="toast-icon">✨</span>
+    <span id="toast-msg">已儲存</span>
+  </div>
+
+  <!-- ==================== 確認對話框 Modal ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-cocoa/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white max-w-sm w-full rounded-3xl border-4 border-rose-200 p-6 text-center shadow-2xl space-y-4">
+      <div class="text-5xl">🥺</div>
+      <h4 id="confirm-title" class="text-lg font-black text-cocoa">確定要執行嗎？</h4>
+      <p id="confirm-desc" class="text-sm text-cocoaLight">此動作無法復原喔！</p>
+      <div class="flex gap-3 justify-center pt-2">
+        <button onclick="closeModal('confirm-modal')" class="flex-1 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-cocoa font-black text-sm">
+          先不要
+        </button>
+        <button id="confirm-yes-btn" class="flex-1 py-2.5 rounded-2xl bg-coral hover:bg-rose-500 text-white font-black text-sm shadow-cute-btn">
+          確定執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 核心邏輯（本機永久儲存 + Firebase Realtime Database 雲端同步） ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getDatabase, ref, get, set, onValue, off } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    const CUTE_AVATARS = [
+      '🐻', '🐰', '🐱', '🐶', '🐼', '🐨', '🦊', '🐯',
+      '🦁', '🐮', '🐷', '🐸', '🐵', '🐥', '🐧', '🦄',
+      '🍓', '🍑', '🍊', '🍋', '🍉', '🍇', '🍒', '🍍',
+      '🐳', '🐙', '🐢', '🦋', '🐝', '🐞', '🦔', '🐿️'
+    ];
+
+    const CARD_THEMES = [
+      { bg: 'bg-white', border: 'border-amber-200', badge: 'bg-butter text-amber-900' },
+      { bg: 'bg-white', border: 'border-rose-200', badge: 'bg-peach text-rose-900' },
+      { bg: 'bg-white', border: 'border-teal-200', badge: 'bg-mint text-teal-900' },
+      { bg: 'bg-white', border: 'border-sky-200', badge: 'bg-sky text-sky-900' },
+      { bg: 'bg-white', border: 'border-purple-200', badge: 'bg-lavender text-purple-900' }
+    ];
+
+    const DEFAULT_RULES = [
+      { id: 'r1', label: '舉手發言', points: 1, icon: '🙋' },
+      { id: 'r2', label: '熱心助人', points: 2, icon: '🤝' },
+      { id: 'r3', label: '作業優良', points: 2, icon: '💯' },
+      { id: 'r4', label: '整潔有序', points: 1, icon: '🧹' },
+      { id: 'r5', label: '專心聽講', points: 1, icon: '📖' },
+      { id: 'r6', label: '團隊合作', points: 2, icon: '🌟' },
+      { id: 'r7', label: '上課聊天', points: -1, icon: '💬' },
+      { id: 'r8', label: '忘帶物品', points: -1, icon: '📝' },
+      { id: 'r9', label: '未準時交', points: -1, icon: '⏰' }
+    ];
+
+    const DEFAULT_STUDENTS = [
+      { id: 'stu_1', number: '01', name: '王小明', score: 0, avatar: '🐻' },
+      { id: 'stu_2', number: '02', name: '陳小華', score: 0, avatar: '🐰' },
+      { id: 'stu_3', number: '03', name: '林美玲', score: 0, avatar: '🐱' },
+      { id: 'stu_4', number: '04', name: '張家豪', score: 0, avatar: '🐶' },
+      { id: 'stu_5', number: '05', name: '李心怡', score: 0, avatar: '🐼' },
+      { id: 'stu_6', number: '06', name: '黃冠宇', score: 0, avatar: '🦊' }
+    ];
+
+    const LOCAL_STORAGE_KEY = 'class_star_manager_data_v1';
+    const LOCAL_ROOM_KEY = 'class_star_room_code_v1';
+    const LOCAL_FB_CONFIG_KEY = 'class_star_firebase_config_v1';
+    const DEFAULT_FIXED_ROOM = 'STAR88';
+
+    let appState = {
+      className: '快樂向日葵班',
+      teacherName: '林老師',
+      displayMode: 'both',
+      students: [...DEFAULT_STUDENTS],
+      rules: [...DEFAULT_RULES],
+      history: [],
+      updatedAt: 0
+    };
+
+    let sortMode = 'number';
+    let isMultiSelect = false;
+    let selectedStudentIds = new Set();
+    let currentActionTarget = null;
+    let soundEnabled = true;
+
+    let db = null;
+    let auth = null;
+    let roomCode = '';
+    let currentRoomRef = null;
+    let isApplyingRemote = false;
+
+    const EMBEDDED_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAbDtIhG8bBWd5qVmn3VUwj3UgWftuv2-E",
+      authDomain: "bonus-points-table.firebaseapp.com",
+      databaseURL: "https://bonus-points-table-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "bonus-points-table",
+      storageBucket: "bonus-points-table.firebasestorage.app",
+      messagingSenderId: "570746823826",
+      appId: "1:570746823826:web:57528e452c7b1a7314324b",
+      measurementId: "G-CS6C0B7395"
+    };
+
+    // ==================== 音效引擎 ====================
+    function playChime(isPositive) {
+      if (!soundEnabled || typeof Tone === 'undefined') return;
+      try {
+        if (Tone.context.state !== 'running') Tone.start();
+        const synth = new Tone.Synth({
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.3 }
+        }).toDestination();
+        synth.volume.value = -8;
+        const now = Tone.now();
+        if (isPositive) {
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.08);
+          synth.triggerAttackRelease('G5', '8n', now + 0.16);
+        } else {
+          synth.triggerAttackRelease('E4', '16n', now);
+          synth.triggerAttackRelease('C4', '8n', now + 0.1);
+        }
+      } catch (e) {}
+    }
+
+    function sanitizeForFirebase(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    // ==================== 資料儲存與同步核心 ====================
+    function saveState() {
+      appState.updatedAt = Date.now();
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('本機儲存空間寫入失敗:', e);
+      }
+      renderAll();
+
+      if (db && currentRoomRef && !isApplyingRemote) {
+        const cleanData = sanitizeForFirebase(appState);
+        set(currentRoomRef, cleanData)
+          .then(() => {
+            updateSyncIndicator('online', `雲端即時同步中（${roomCode}）`);
+          })
+          .catch((err) => {
+            console.error('寫入 Firebase 失敗:', err);
+            if (String(err.message).includes('Permission denied')) {
+              updateSyncIndicator('permission', '需開啟 Firebase 資料庫讀寫規則（點此查看）');
             } else {
-                badge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700";
-                badge.innerText = "家長尚未確認";
+              updateSyncIndicator('error', `同步失敗：${err.message}`);
             }
+          });
+      }
+    }
 
-            // 同步表單欄位
-            document.getElementById('editHealthInput').value = appData.healthNote;
-            document.getElementById('editSpecialInput').value = appData.specialClass;
+    function applyRemoteData(remoteVal) {
+      if (!remoteVal) return;
+      isApplyingRemote = true;
+      appState = {
+        className: remoteVal.className || appState.className,
+        teacherName: remoteVal.teacherName || appState.teacherName,
+        displayMode: remoteVal.displayMode || appState.displayMode,
+        students: Array.isArray(remoteVal.students) ? remoteVal.students : [],
+        rules: Array.isArray(remoteVal.rules) ? remoteVal.rules : DEFAULT_RULES,
+        history: Array.isArray(remoteVal.history) ? remoteVal.history : [],
+        updatedAt: remoteVal.updatedAt || Date.now()
+      };
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+      renderAll();
+      isApplyingRemote = false;
+    }
+
+    // ==================== 初始化 ====================
+    async function initApp() {
+      try {
+        const savedLocal = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (savedLocal) {
+          const parsed = JSON.parse(savedLocal);
+          appState = { ...appState, ...parsed };
+        }
+      } catch (e) {}
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlRoom = urlParams.get('room');
+      if (urlRoom && urlRoom.trim().length >= 3) {
+        roomCode = urlRoom.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      } else {
+        roomCode = localStorage.getItem(LOCAL_ROOM_KEY) || DEFAULT_FIXED_ROOM;
+      }
+      localStorage.setItem(LOCAL_ROOM_KEY, roomCode);
+      document.getElementById('header-room-code').textContent = roomCode;
+      document.getElementById('sync-current-code-display').textContent = roomCode;
+      renderSyncQRCode(roomCode);
+      renderAll();
+
+      let fbConfigObj = EMBEDDED_FIREBASE_CONFIG;
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        fbConfigObj = JSON.parse(__firebase_config);
+      } else {
+        const customFb = localStorage.getItem(LOCAL_FB_CONFIG_KEY);
+        if (customFb) {
+          try {
+            fbConfigObj = JSON.parse(customFb);
+            document.getElementById('firebase-config-input').value = customFb;
+          } catch (e) {}
+        }
+      }
+
+      if (fbConfigObj && fbConfigObj.apiKey) {
+        if (!fbConfigObj.databaseURL && fbConfigObj.projectId) {
+          fbConfigObj.databaseURL = `https://${fbConfigObj.projectId}-default-rtdb.asia-southeast1.firebasedatabase.app`;
+        }
+        await connectFirebase(fbConfigObj);
+      } else {
+        updateSyncIndicator('local', '本機已永久儲存');
+      }
+    }
+
+    async function connectFirebase(firebaseConfig) {
+      try {
+        updateSyncIndicator('syncing', '正在連線雲端資料庫...');
+        const app = initializeApp(firebaseConfig, 'classStarRTDB_' + Date.now());
+        auth = getAuth(app);
+        db = getDatabase(app);
+
+        try {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+        } catch (authErr) {
+          console.warn('匿名驗證略過，直接嘗試連線資料庫:', authErr.message);
         }
 
-        // 切換角色視角
-        function switchRole() {
-            const role = document.getElementById('roleSelector').value;
-            const teacherPanel = document.getElementById('teacherEditPanel');
-            const parentPanel = document.getElementById('parentActionPanel');
+        await connectToRoom(roomCode, true);
+      } catch (err) {
+        console.error('Firebase 初始化失敗:', err);
+        updateSyncIndicator('error', `連線錯誤：${err.message}`);
+      }
+    }
 
-            if (role === 'teacher') {
-                teacherPanel.classList.remove('hidden');
-                parentPanel.classList.add('hidden');
-            } else {
-                teacherPanel.classList.add('hidden');
-                parentPanel.classList.remove('hidden');
+    async function connectToRoom(code, allowAutoInit = false) {
+      if (!db) return;
+      roomCode = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      localStorage.setItem(LOCAL_ROOM_KEY, roomCode);
+      document.getElementById('header-room-code').textContent = roomCode;
+      document.getElementById('sync-current-code-display').textContent = roomCode;
+      renderSyncQRCode(roomCode);
+
+      if (currentRoomRef) {
+        off(currentRoomRef);
+        currentRoomRef = null;
+      }
+
+      currentRoomRef = ref(db, `class_rooms/${roomCode}`);
+      try {
+        const snap = await get(currentRoomRef);
+        if (snap.exists()) {
+          applyRemoteData(snap.val());
+        } else if (allowAutoInit && appState.updatedAt > 0) {
+          await set(currentRoomRef, sanitizeForFirebase(appState));
+        }
+
+        onValue(currentRoomRef, (snapshot) => {
+          if (snapshot.exists()) {
+            const val = snapshot.val();
+            if (val.updatedAt && val.updatedAt !== appState.updatedAt) {
+              applyRemoteData(val);
             }
-        }
+          }
+          updateSyncIndicator('online', `雲端雙向即時同步中（${roomCode}）`);
+        }, (err) => {
+          if (String(err.message).includes('Permission denied')) {
+            updateSyncIndicator('permission', '需開啟 Firebase 資料庫讀寫規則（點此查看）');
+          } else {
+            updateSyncIndicator('error', `監聽中斷：${err.message}`);
+          }
+        });
 
-        // 家長點擊已確認
-        function parentConfirm() {
-            const now = new Date();
-            appData.parentConfirmed = true;
-            appData.confirmedTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            alert("感謝您的確認！老師端已同步收到通知。");
-            renderUI();
+        updateSyncIndicator('online', `雲端雙向即時同步中（${roomCode}）`);
+      } catch (e) {
+        console.error('讀取房間失敗:', e);
+        if (String(e.message).includes('Permission denied')) {
+          updateSyncIndicator('permission', '需開啟 Firebase 資料庫讀寫規則（點此查看）');
+        } else {
+          updateSyncIndicator('error', `連線異常：${e.message}`);
         }
+      }
+    }
 
-        // 老師儲存資料
-        function saveTeacherData() {
-            appData.healthNote = document.getElementById('editHealthInput').value;
-            appData.specialClass = document.getElementById('editSpecialInput').value;
-            appData.parentConfirmed = false; // 資料更改後，重置確認狀態讓家長重新檢視
-            alert("資料已更新！家長端將看到最新內容，確認狀態已重置。");
-            document.getElementById('roleSelector').value = 'parent';
-            switchRole();
-            renderUI();
+    window.forcePushToCloud = async function() {
+      if (!db || !currentRoomRef) {
+        showToast('❌ 尚未連線雲端資料庫');
+        return;
+      }
+      try {
+        appState.updatedAt = Date.now();
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+        await set(currentRoomRef, sanitizeForFirebase(appState));
+        updateSyncIndicator('online', `雲端雙向即時同步中（${roomCode}）`);
+        showToast(`⬆️ 已將本機資料強制上傳至「${roomCode}」！`);
+      } catch (e) {
+        showToast(`❌ 上傳失敗：${e.message}`);
+      }
+    };
+
+    window.forcePullFromCloud = async function() {
+      if (!db || !currentRoomRef) {
+        showToast('❌ 尚未連線雲端資料庫');
+        return;
+      }
+      try {
+        const snap = await get(currentRoomRef);
+        if (snap.exists()) {
+          applyRemoteData(snap.val());
+          showToast(`⬇️ 已從「${roomCode}」下載最新雲端資料！`);
+        } else {
+          showToast(`⚠️ 雲端「${roomCode}」目前沒有任何資料`);
         }
-    </script>
+      } catch (e) {
+        showToast(`❌ 下載失敗：${e.message}`);
+      }
+    };
+
+    function updateSyncIndicator(status, text) {
+      const dot = document.getElementById('sync-status-dot');
+      const label = document.getElementById('sync-status-text');
+      const detailEl = document.getElementById('sync-cloud-detail');
+      label.textContent = text;
+      dot.className = 'inline-block w-2.5 h-2.5 rounded-full shrink-0 ';
+      if (status === 'online') {
+        dot.className += 'bg-emerald-500';
+        if (detailEl) {
+          detailEl.className = 'text-xs font-bold text-emerald-700 mt-1';
+          detailEl.textContent = `🟢 雲端雙向即時同步中（代碼：${roomCode}）`;
+        }
+      } else if (status === 'syncing') {
+        dot.className += 'bg-amber-400 animate-ping';
+      } else if (status === 'permission' || status === 'error') {
+        dot.className += 'bg-rose-500 animate-pulse';
+        if (detailEl) {
+          detailEl.className = 'text-xs font-bold text-rose-600 mt-1';
+          detailEl.textContent = `🔴 ${text}`;
+        }
+      } else {
+        dot.className += 'bg-emerald-500';
+        if (detailEl) {
+          detailEl.className = 'text-xs font-bold text-amber-700 mt-1';
+          detailEl.textContent = '🟡 目前為本機永久儲存模式';
+        }
+      }
+    }
+
+    function renderSyncQRCode(code) {
+      const box = document.getElementById('sync-qrcode-box');
+      if (!box) return;
+      box.innerHTML = '';
+      const syncUrl = `${window.location.origin}${window.location.pathname}?room=${code}`;
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(box, {
+          text: syncUrl,
+          width: 96,
+          height: 96,
+          colorDark: '#4A3F35',
+          colorLight: '#FFFDF7',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    // ==================== 畫面渲染邏輯 ====================
+    function renderAll() {
+      document.getElementById('header-class-name').textContent = appState.className;
+      document.getElementById('header-teacher-badge').textContent = `👩‍🏫 ${appState.teacherName}`;
+
+      ['both', 'name', 'number'].forEach(mode => {
+        const btn = document.getElementById(`mode-btn-${mode}`);
+        if (appState.displayMode === mode) {
+          btn.className = 'mode-tab px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-coral text-white shadow-xs transition-all';
+        } else {
+          btn.className = 'mode-tab px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-cocoaLight hover:text-cocoa transition-all';
+        }
+      });
+
+      const undoBtn = document.getElementById('undo-btn');
+      undoBtn.disabled = !appState.history || appState.history.length === 0;
+
+      document.getElementById('stat-total-students').textContent = appState.students.length;
+      const totalPts = appState.students.reduce((sum, s) => sum + (Number(s.score) || 0), 0);
+      document.getElementById('stat-total-points').textContent = totalPts;
+
+      renderStudentGrid();
+    }
+
+    function formatStudentDisplay(student) {
+      const numStr = String(student.number || '').padStart(2, '0');
+      if (appState.displayMode === 'name') {
+        return { primary: student.name, secondary: '' };
+      } else if (appState.displayMode === 'number') {
+        return { primary: `${numStr} 號`, secondary: '' };
+      } else {
+        return { primary: student.name, secondary: `${numStr}` };
+      }
+    }
+
+    window.renderStudentGrid = function() {
+      const grid = document.getElementById('student-grid');
+      const emptyState = document.getElementById('empty-state');
+      const keyword = (document.getElementById('search-input').value || '').trim().toLowerCase();
+
+      let list = [...appState.students];
+
+      if (keyword) {
+        list = list.filter(s =>
+          String(s.name).toLowerCase().includes(keyword) ||
+          String(s.number).toLowerCase().includes(keyword)
+        );
+      }
+
+      if (sortMode === 'score') {
+        list.sort((a, b) => (b.score - a.score) || String(a.number).localeCompare(String(b.number), undefined, { numeric: true }));
+      } else {
+        list.sort((a, b) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true }));
+      }
+
+      if (appState.students.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      grid.innerHTML = list.map((stu, idx) => {
+        const theme = CARD_THEMES[idx % CARD_THEMES.length];
+        const disp = formatStudentDisplay(stu);
+        const isSelected = selectedStudentIds.has(stu.id);
+        const scoreColor = stu.score > 0 ? 'text-amber-600 bg-butter border-amber-300' : (stu.score < 0 ? 'text-rose-600 bg-peach border-rose-300' : 'text-cocoaLight bg-gray-100 border-gray-200');
+        const rankCrown = (sortMode === 'score' && idx < 3 && stu.score > 0) ? ['👑', '🥈', '🥉'][idx] : '';
+
+        return `
+          <div id="stu-card-${stu.id}" onclick="handleCardClick('${stu.id}', event)"
+               class="student-card relative cursor-pointer rounded-3xl p-3.5 sm:p-4 border-2 ${isSelected ? 'border-sky-500 bg-sky-50 ring-4 ring-sky-200' : `${theme.border} ${theme.bg}`} shadow-cute flex flex-col items-center justify-between select-none">
+            
+            <div class="w-full flex items-center justify-between mb-1">
+              ${disp.secondary ? `<span class="px-2 py-0.5 rounded-lg text-xs font-black ${theme.badge}">${disp.secondary}</span>` : '<span></span>'}
+              <span class="px-2.5 py-0.5 rounded-full text-sm sm:text-base font-black border ${scoreColor} shadow-2xs">
+                ${stu.score > 0 ? '+' + stu.score : stu.score}
+              </span>
+            </div>
+
+            <div class="relative my-1.5">
+              ${rankCrown ? `<span class="absolute -top-3 -left-2 text-xl drop-shadow">${rankCrown}</span>` : ''}
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-cream border-2 border-amber-100 flex items-center justify-center text-4xl sm:text-5xl shadow-inner">
+                ${stu.avatar || '🐻'}
+              </div>
+              ${isMultiSelect ? `
+                <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-black ${isSelected ? 'bg-sky-500 border-white text-white' : 'bg-white border-gray-300 text-transparent'}">
+                  ✓
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="text-center mt-1 w-full">
+              <div class="text-base sm:text-lg font-black text-cocoa truncate px-1">
+                ${disp.primary}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // ==================== 互動操作 ====================
+    window.handleCardClick = function(studentId) {
+      if (isMultiSelect) {
+        if (selectedStudentIds.has(studentId)) {
+          selectedStudentIds.delete(studentId);
+        } else {
+          selectedStudentIds.add(studentId);
+        }
+        document.getElementById('selected-count').textContent = selectedStudentIds.size;
+        renderStudentGrid();
+        return;
+      }
+      openActionModal(studentId);
+    };
+
+    window.openActionModal = function(target) {
+      if (target === 'MULTI' && selectedStudentIds.size === 0) {
+        showToast('請先勾選至少一位學生喔！');
+        return;
+      }
+      if (target === 'ALL' && appState.students.length === 0) {
+        showToast('班級裡還沒有學生喔！');
+        return;
+      }
+
+      currentActionTarget = target;
+      const avatarEl = document.getElementById('action-target-avatar');
+      const subEl = document.getElementById('action-target-subtitle');
+      const titleEl = document.getElementById('action-target-title');
+      const scoreBox = document.getElementById('action-current-score-box');
+      const scoreEl = document.getElementById('action-current-score');
+
+      if (target === 'ALL') {
+        avatarEl.textContent = '🌈';
+        subEl.textContent = '全班一起加減分';
+        titleEl.textContent = `${appState.className}（共 ${appState.students.length} 人）`;
+        scoreBox.classList.add('hidden');
+      } else if (target === 'MULTI') {
+        avatarEl.textContent = '✨';
+        subEl.textContent = '多選批次加減分';
+        titleEl.textContent = `已勾選 ${selectedStudentIds.size} 位學生`;
+        scoreBox.classList.add('hidden');
+      } else {
+        const stu = appState.students.find(s => s.id === target);
+        if (!stu) return;
+        avatarEl.textContent = stu.avatar || '🐻';
+        subEl.textContent = `座號 ${String(stu.number).padStart(2, '0')}`;
+        titleEl.textContent = stu.name;
+        scoreBox.classList.remove('hidden');
+        scoreEl.textContent = stu.score > 0 ? `+${stu.score}` : stu.score;
+      }
+
+      const posGrid = document.getElementById('positive-rules-grid');
+      const negGrid = document.getElementById('negative-rules-grid');
+
+      const posRules = appState.rules.filter(r => r.points > 0);
+      const negRules = appState.rules.filter(r => r.points < 0);
+
+      posGrid.innerHTML = posRules.map(r => `
+        <button onclick="executePointChange(${r.points}, '${r.icon} ${r.label}')"
+                class="btn-bounce p-3 rounded-2xl bg-white hover:bg-mint/60 border-2 border-teal-200 flex flex-col items-center justify-center gap-1 shadow-cute-sm text-center">
+          <span class="text-2xl sm:text-3xl">${r.icon}</span>
+          <span class="text-xs sm:text-sm font-black text-cocoa">${r.label}</span>
+          <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-xs font-black">+${r.points}</span>
+        </button>
+      `).join('');
+
+      negGrid.innerHTML = negRules.map(r => `
+        <button onclick="executePointChange(${r.points}, '${r.icon} ${r.label}')"
+                class="btn-bounce p-3 rounded-2xl bg-white hover:bg-peach/60 border-2 border-rose-200 flex flex-col items-center justify-center gap-1 shadow-cute-sm text-center">
+          <span class="text-2xl sm:text-3xl">${r.icon}</span>
+          <span class="text-xs sm:text-sm font-black text-cocoa">${r.label}</span>
+          <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-black">${r.points}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('action-modal').classList.remove('hidden');
+    };
+
+    window.applyCustomAction = function() {
+      const pts = parseInt(document.getElementById('custom-action-points').value, 10);
+      const reason = document.getElementById('custom-action-reason').value.trim() || '老師自訂調整';
+      if (isNaN(pts) || pts === 0) {
+        showToast('請輸入有效的非零分數！');
+        return;
+      }
+      executePointChange(pts, `✏️ ${reason}`);
+      document.getElementById('custom-action-reason').value = '';
+    };
+
+    window.executePointChange = function(delta, reason) {
+      let targetIds = [];
+      let targetLabel = '';
+
+      if (currentActionTarget === 'ALL') {
+        targetIds = appState.students.map(s => s.id);
+        targetLabel = '全班同學';
+      } else if (currentActionTarget === 'MULTI') {
+        targetIds = Array.from(selectedStudentIds);
+        targetLabel = `${targetIds.length} 位勾選學生`;
+      } else {
+        targetIds = [currentActionTarget];
+        const stu = appState.students.find(s => s.id === currentActionTarget);
+        targetLabel = stu ? `${String(stu.number).padStart(2, '0')} ${stu.name}` : '學生';
+      }
+
+      if (targetIds.length === 0) return;
+
+      appState.students = appState.students.map(stu => {
+        if (targetIds.includes(stu.id)) {
+          return { ...stu, score: (Number(stu.score) || 0) + delta };
+        }
+        return stu;
+      });
+
+      const record = {
+        id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        timestamp: Date.now(),
+        targetIds,
+        targetLabel,
+        reason,
+        delta
+      };
+      appState.history = [record, ...(appState.history || [])].slice(0, 150);
+
+      closeModal('action-modal');
+      playChime(delta > 0);
+      spawnFloatingEffects(targetIds, delta);
+
+      const deltaStr = delta > 0 ? `+${delta}` : `${delta}`;
+      showToast(`${targetLabel} ${reason} (${deltaStr}分)`);
+
+      if (currentActionTarget === 'MULTI') {
+        isMultiSelect = false;
+        selectedStudentIds.clear();
+        updateMultiSelectUI();
+      }
+
+      saveState();
+    };
+
+    function spawnFloatingEffects(targetIds, delta) {
+      const layer = document.getElementById('floating-effects-layer');
+      const isPos = delta > 0;
+      const text = isPos ? `⭐ +${delta}` : `💧 ${delta}`;
+      const colorClass = isPos ? 'text-amber-500' : 'text-rose-500';
+
+      targetIds.slice(0, 12).forEach((id, i) => {
+        const card = document.getElementById(`stu-card-${id}`);
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const badge = document.createElement('div');
+        badge.className = `floating-badge fixed font-black text-2xl sm:text-3xl drop-shadow-md ${colorClass}`;
+        badge.style.left = `${rect.left + rect.width / 2 - 30}px`;
+        badge.style.top = `${rect.top + rect.height / 3}px`;
+        badge.style.animationDelay = `${i * 0.04}s`;
+        badge.textContent = text;
+        layer.appendChild(badge);
+        setTimeout(() => badge.remove(), 1200);
+      });
+    }
+
+    window.undoLastAction = function() {
+      if (!appState.history || appState.history.length === 0) return;
+      const last = appState.history[0];
+
+      appState.students = appState.students.map(stu => {
+        if (last.targetIds && last.targetIds.includes(stu.id)) {
+          return { ...stu, score: (Number(stu.score) || 0) - last.delta };
+        }
+        return stu;
+      });
+
+      appState.history = appState.history.slice(1);
+      playChime(false);
+      showToast(`↩️ 已復原：${last.targetLabel} (${last.reason})`);
+      saveState();
+    };
+
+    // ==================== 工具列控制 ====================
+    window.setDisplayMode = function(mode) {
+      appState.displayMode = mode;
+      saveState();
+    };
+
+    window.toggleSortMode = function() {
+      sortMode = sortMode === 'number' ? 'score' : 'number';
+      document.getElementById('sort-icon').textContent = sortMode === 'number' ? '🔢' : '🏆';
+      document.getElementById('sort-label').textContent = sortMode === 'number' ? '依座號排列' : '分數排行榜';
+      renderStudentGrid();
+    };
+
+    window.toggleMultiSelectMode = function() {
+      isMultiSelect = !isMultiSelect;
+      selectedStudentIds.clear();
+      updateMultiSelectUI();
+      renderStudentGrid();
+    };
+
+    function updateMultiSelectUI() {
+      const bar = document.getElementById('multi-select-bar');
+      const btn = document.getElementById('multi-select-toggle');
+      document.getElementById('selected-count').textContent = selectedStudentIds.size;
+      if (isMultiSelect) {
+        bar.classList.remove('hidden');
+        btn.classList.add('ring-2', 'ring-sky-500');
+      } else {
+        bar.classList.add('hidden');
+        btn.classList.remove('ring-2', 'ring-sky-500');
+      }
+    }
+
+    window.selectAllVisible = function() {
+      appState.students.forEach(s => selectedStudentIds.add(s.id));
+      document.getElementById('selected-count').textContent = selectedStudentIds.size;
+      renderStudentGrid();
+    };
+
+    window.clearSelection = function() {
+      selectedStudentIds.clear();
+      document.getElementById('selected-count').textContent = 0;
+      renderStudentGrid();
+    };
+
+    window.toggleSound = function() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔔' : '🔕';
+      showToast(soundEnabled ? '🔔 已開啟可愛音效' : '🔕 已靜音');
+    };
+
+    // ==================== 設定視窗管理 ====================
+    window.openSettingsModal = function(defaultTab = 'general') {
+      document.getElementById('set-class-name').value = appState.className;
+      document.getElementById('set-teacher-name').value = appState.teacherName;
+      const radios = document.getElementsByName('set-display-mode');
+      radios.forEach(r => { r.checked = (r.value === appState.displayMode); });
+
+      renderSettingsStudentList();
+      renderSettingsRulesList();
+      switchSettingsTab(defaultTab);
+      document.getElementById('settings-modal').classList.remove('hidden');
+    };
+
+    window.openSyncModal = function() {
+      openSettingsModal('sync');
+    };
+
+    window.switchSettingsTab = function(tabName) {
+      ['general', 'students', 'rules', 'sync'].forEach(t => {
+        const panel = document.getElementById(`spanel-${t}`);
+        const btn = document.getElementById(`stab-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.className = 'stab-btn px-4 py-2.5 rounded-t-2xl font-black text-sm border-t-2 border-x-2 border-amber-200 bg-cream text-cocoa';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'stab-btn px-4 py-2.5 rounded-t-2xl font-black text-sm border-t-2 border-x-2 border-transparent text-cocoaLight hover:text-cocoa';
+        }
+      });
+      if (tabName === 'sync' && roomCode) {
+        renderSyncQRCode(roomCode);
+      }
+    };
+
+    window.saveGeneralSettings = function() {
+      const cName = document.getElementById('set-class-name').value.trim();
+      const tName = document.getElementById('set-teacher-name').value.trim();
+      const radios = document.getElementsByName('set-display-mode');
+      let dMode = appState.displayMode;
+      radios.forEach(r => { if (r.checked) dMode = r.value; });
+
+      if (cName) appState.className = cName;
+      if (tName) appState.teacherName = tName;
+      appState.displayMode = dMode;
+
+      saveState();
+      showToast('✅ 班級基本設定已永久儲存！');
+    };
+
+    window.bulkImportStudents = function(mode) {
+      const raw = document.getElementById('bulk-students-input').value.trim();
+      if (!raw) {
+        showToast('請先在輸入框貼上學生名單喔！');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let startIdx = mode === 'append' ? appState.students.length + 1 : 1;
+
+      const parsed = lines.map((line, i) => {
+        const match = line.match(/^(\d+)[\s.,、\t-]+(.+)$/);
+        let num = '';
+        let name = '';
+        if (match) {
+          num = match[1].padStart(2, '0');
+          name = match[2].trim();
+        } else {
+          num = String(startIdx + i).padStart(2, '0');
+          name = line;
+        }
+        const avatar = CUTE_AVATARS[(startIdx + i - 1) % CUTE_AVATARS.length];
+        return {
+          id: 'stu_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
+          number: num,
+          name,
+          score: 0,
+          avatar
+        };
+      });
+
+      if (mode === 'replace') {
+        appState.students = parsed;
+      } else {
+        appState.students = [...appState.students, ...parsed];
+      }
+
+      document.getElementById('bulk-students-input').value = '';
+      renderSettingsStudentList();
+      saveState();
+      showToast(`🎉 成功匯入 ${parsed.length} 位學生！`);
+    };
+
+    window.addSingleStudent = function() {
+      const numInput = document.getElementById('new-stu-num');
+      const nameInput = document.getElementById('new-stu-name');
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast('請輸入學生姓名！');
+        return;
+      }
+      const num = (numInput.value.trim() || String(appState.students.length + 1)).padStart(2, '0');
+      const avatar = CUTE_AVATARS[appState.students.length % CUTE_AVATARS.length];
+
+      appState.students.push({
+        id: 'stu_' + Date.now(),
+        number: num,
+        name,
+        score: 0,
+        avatar
+      });
+
+      numInput.value = '';
+      nameInput.value = '';
+      renderSettingsStudentList();
+      saveState();
+      showToast(`➕ 已新增學生：${num} ${name}`);
+    };
+
+    function renderSettingsStudentList() {
+      const container = document.getElementById('settings-student-list');
+      const sorted = [...appState.students].sort((a, b) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true }));
+
+      container.innerHTML = sorted.map(stu => `
+        <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-2xl border border-amber-200">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <button onclick="cycleStudentAvatar('${stu.id}')" class="w-9 h-9 rounded-xl bg-cream border border-amber-200 flex items-center justify-center text-xl hover:scale-110 transition-transform" title="點擊隨機更換可愛頭像">
+              ${stu.avatar || '🐻'}
+            </button>
+            <input type="text" value="${stu.number}" onchange="updateStudentField('${stu.id}', 'number', this.value)" class="w-12 px-1.5 py-1 rounded-lg bg-cream border border-amber-100 text-xs font-black text-center">
+            <input type="text" value="${stu.name}" onchange="updateStudentField('${stu.id}', 'name', this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-cream border border-amber-100 text-xs font-black">
+          </div>
+          <button onclick="deleteStudent('${stu.id}')" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg text-xs font-bold" title="刪除學生">
+            🗑️
+          </button>
+        </div>
+      `).join('');
+    }
+
+    window.cycleStudentAvatar = function(id) {
+      appState.students = appState.students.map(s => {
+        if (s.id === id) {
+          const idx = CUTE_AVATARS.indexOf(s.avatar);
+          const next = CUTE_AVATARS[(idx + 1) % CUTE_AVATARS.length];
+          return { ...s, avatar: next };
+        }
+        return s;
+      });
+      renderSettingsStudentList();
+      saveState();
+    };
+
+    window.updateStudentField = function(id, field, value) {
+      const val = value.trim();
+      if (!val) return;
+      appState.students = appState.students.map(s => s.id === id ? { ...s, [field]: field === 'number' ? val.padStart(2, '0') : val } : s);
+      saveState();
+    };
+
+    window.deleteStudent = function(id) {
+      appState.students = appState.students.filter(s => s.id !== id);
+      renderSettingsStudentList();
+      saveState();
+      showToast('🗑️ 已移除該位學生');
+    };
+
+    function renderSettingsRulesList() {
+      const container = document.getElementById('settings-rules-list');
+      container.innerHTML = appState.rules.map(r => {
+        const isPos = r.points > 0;
+        return `
+          <div class="flex items-center justify-between bg-white p-3 rounded-2xl border-2 ${isPos ? 'border-teal-200' : 'border-rose-200'}">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">${r.icon}</span>
+              <div>
+                <div class="font-black text-sm text-cocoa">${r.label}</div>
+                <span class="text-xs font-black px-2 py-0.5 rounded-full ${isPos ? 'bg-mint text-teal-800' : 'bg-peach text-rose-800'}">
+                  ${isPos ? '+' + r.points : r.points} 分
+                </span>
+              </div>
+            </div>
+            <button onclick="deleteRule('${r.id}')" class="p-2 text-rose-500 hover:bg-rose-50 rounded-xl text-sm">
+              🗑️
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.addNewRule = function() {
+      const icon = document.getElementById('new-rule-icon').value;
+      const label = document.getElementById('new-rule-label').value.trim();
+      const sign = parseInt(document.getElementById('new-rule-type').value, 10);
+      const val = Math.abs(parseInt(document.getElementById('new-rule-val').value, 10)) || 1;
+
+      if (!label) {
+        showToast('請輸入項目名稱！');
+        return;
+      }
+
+      appState.rules.push({
+        id: 'rule_' + Date.now(),
+        icon,
+        label,
+        points: sign * val
+      });
+
+      document.getElementById('new-rule-label').value = '';
+      renderSettingsRulesList();
+      saveState();
+      showToast(`✨ 已新增項目：${icon} ${label}`);
+    };
+
+    window.deleteRule = function(id) {
+      appState.rules = appState.rules.filter(r => r.id !== id);
+      renderSettingsRulesList();
+      saveState();
+      showToast('🗑️ 已刪除該加減分項目');
+    };
+
+    window.saveCustomFirebaseConfig = async function() {
+      const raw = document.getElementById('firebase-config-input').value.trim();
+      if (!raw) {
+        showToast('請先貼上 Firebase 設定 JSON！');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) {
+          throw new Error('缺少 apiKey 或 projectId');
+        }
+        localStorage.setItem(LOCAL_FB_CONFIG_KEY, JSON.stringify(parsed));
+        await connectFirebase(parsed);
+        showToast('🔥 雲端同步連線成功！');
+      } catch (e) {
+        showToast('❌ 設定格式不正確，請確認為有效的 JSON 格式');
+      }
+    };
+
+    window.switchRoomCode = async function() {
+      const input = document.getElementById('join-room-input').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (input.length < 3) {
+        showToast('請輸入有效的班級代碼（至少 3 碼）');
+        return;
+      }
+      roomCode = input;
+      localStorage.setItem(LOCAL_ROOM_KEY, roomCode);
+      document.getElementById('header-room-code').textContent = roomCode;
+      document.getElementById('sync-current-code-display').textContent = roomCode;
+      renderSyncQRCode(roomCode);
+      if (db) {
+        await connectToRoom(roomCode, false);
+      }
+      document.getElementById('join-room-input').value = '';
+      showToast(`🔗 已切換至班級代碼：${roomCode}`);
+    };
+
+    window.copyRoomCode = function() {
+      navigator.clipboard?.writeText(roomCode).catch(() => {
+        const temp = document.createElement('textarea');
+        temp.value = roomCode;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      });
+      showToast(`📋 已複製班級代碼「${roomCode}」！`);
+    };
+
+    window.copyFirebaseRules = function() {
+      const rulesText = JSON.stringify({ rules: { ".read": true, ".write": true } }, null, 2);
+      navigator.clipboard?.writeText(rulesText).catch(() => {
+        const temp = document.createElement('textarea');
+        temp.value = rulesText;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      });
+      showToast('📋 已複製安全規則！請貼到 Firebase 規則分頁並按「發布」');
+    };
+
+    window.exportBackupJSON = function() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `${appState.className}_班級資料備份_${new Date().toISOString().slice(0, 10)}.json`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('📦 備份檔已匯出下載！');
+    };
+
+    window.importBackupJSON = function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data && Array.isArray(data.students)) {
+            appState = { ...appState, ...data };
+            saveState();
+            renderSettingsStudentList();
+            renderSettingsRulesList();
+            showToast('🎉 備份資料已成功匯入並同步至雲端！');
+          }
+        } catch (err) {
+          showToast('❌ 備份檔案格式不正確');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    window.confirmResetScores = function() {
+      openConfirmDialog(
+        '確定要將全班分數歸零嗎？',
+        '所有學生的目前分數與歷史加減分紀錄都會清空，但「班級名稱」與「學生名單」會完整保留喔！',
+        () => {
+          appState.students = appState.students.map(s => ({ ...s, score: 0 }));
+          appState.history = [];
+          saveState();
+          closeModal('settings-modal');
+          showToast('🔄 全班分數已順利歸零！');
+        }
+      );
+    };
+
+    // ==================== 歷史紀錄與 CSV 匯出 ====================
+    window.openHistoryModal = function() {
+      const container = document.getElementById('history-list-container');
+      if (!appState.history || appState.history.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-cocoaLight">
+            <div class="text-4xl mb-2">📭</div>
+            <p class="font-bold text-sm">目前還沒有任何加減分紀錄喔！</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = appState.history.map(item => {
+          const date = new Date(item.timestamp);
+          const timeStr = `${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+          const isPos = item.delta > 0;
+          return `
+            <div class="flex items-center justify-between bg-white p-3 rounded-2xl border border-purple-100 shadow-2xs">
+              <div class="flex items-center gap-3">
+                <span class="px-2.5 py-1 rounded-xl font-black text-sm ${isPos ? 'bg-mint text-teal-800' : 'bg-peach text-rose-800'}">
+                  ${isPos ? '+' + item.delta : item.delta}
+                </span>
+                <div>
+                  <div class="font-black text-sm text-cocoa">${item.targetLabel}</div>
+                  <div class="text-xs text-cocoaLight font-bold">${item.reason}</div>
+                </div>
+              </div>
+              <div class="text-xs font-bold text-cocoaLight">${timeStr}</div>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('history-modal').classList.remove('hidden');
+    };
+
+    window.exportCSV = function() {
+      const sorted = [...appState.students].sort((a, b) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true }));
+      let csvContent = '\uFEFF';
+      csvContent += `班級名稱,${appState.className}\n`;
+      csvContent += `導師姓名,${appState.teacherName}\n`;
+      csvContent += `匯出時間,${new Date().toLocaleString('zh-TW')}\n\n`;
+      csvContent += `座號,學生姓名,目前總分\n`;
+
+      sorted.forEach(s => {
+        csvContent += `"${s.number}","${s.name}",${s.score}\n`;
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `${appState.className}_班級積分表_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('📥 成績報表已匯出下載！');
+    };
+
+    // ==================== 通用 UI 輔助 ====================
+    window.closeModal = function(id) {
+      document.getElementById(id).classList.add('hidden');
+    };
+
+    function openConfirmDialog(title, desc, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      const yesBtn = document.getElementById('confirm-yes-btn');
+      yesBtn.onclick = () => {
+        closeModal('confirm-modal');
+        onConfirm();
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    let toastTimer = null;
+    window.showToast = function(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2800);
+    };
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
 </body>
 </html>
